@@ -44,7 +44,7 @@ jobs:
       actions: write
       checks: write
       contents: read
-      pull-requests: read
+      pull-requests: write
     uses: yqg-agent/reddragon/.github/workflows/reusable-gate.yml@b17a5c59c3934fe09b5c2743cf8d7ea70bc32567
     with:
       preset: public-cloud

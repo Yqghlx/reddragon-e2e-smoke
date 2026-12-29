@@ -1,0 +1,13 @@
+schema_version: "1.0"
+preset: "public-cloud"
+
+hitl:
+  provider: "github-pr"
+  approvers_file: ".reddragon/approvers.yaml"
+
+# 探测到的主技术栈: node
+models:
+  coding: ""
+  bug_scanner: ""
+  voter: ""
+  security_reviewer: ""

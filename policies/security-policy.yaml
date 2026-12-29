@@ -1,0 +1,119 @@
+schema_version: "2.1"
+
+# 模型合规与驻留约束：支持私有化、境内合规及境外官方零数据留存（ZDR）API；
+# 若某个内部敏感仓需要强制数据不出境，只需将 enforce_no_cross_border 设为 true 并收窄 tiers。
+data_residency:
+  enforce_no_cross_border: false
+  allowed_residency_tiers: ["on_prem", "cn_compliant", "global_zdr"]
+  block_cli_telemetry: true
+  forbidden_egress_methods: ["POST", "PUT", "PATCH"]
+  allow_post_only_to:
+    - "reddragon-llm-gateway"
+
+# 模型白名单（安全语义评审要求 provider_family 与编码实际使用的 provider_family 不同）
+# 所有调用均须经由受控 LLM 网关，且 global_zdr 条目必须显式确认 zero_data_retention: true
+# 当前默认配对：
+#   - 编码 / Bug 评审 / 投票：glm-5.3-flash（zhipu, cn_compliant, https://open.bigmodel.cn/api/coding/paas/v4）
+#   - 异构安全语义评审：qwen4-free（qwen, on_prem, http://127.0.0.1:8008）
+allowed_models:
+  # --- 当前默认启用的真实配对 ---
+  - id: "glm-5.3-flash"
+    provider_family: "zhipu"
+    residency: "cn_compliant"
+    zero_data_retention: true
+    roles: ["coding", "bug_review", "voter", "security_review"]
+  - id: "qwen4-free"
+    provider_family: "qwen"
+    residency: "on_prem"
+    roles: ["coding", "bug_review", "voter", "security_review"]
+  # --- 备用白名单（按需切换，仍受异构厂商家族校验） ---
+  - id: "glm-5.3"
+    provider_family: "zhipu"
+    residency: "cn_compliant"
+    zero_data_retention: true
+    roles: ["coding", "bug_review", "voter", "security_review"]
+  - id: "glm-5.4"
+    provider_family: "zhipu"
+    residency: "cn_compliant"
+    zero_data_retention: true
+    roles: ["coding", "bug_review", "security_review"]
+  - id: "deepseek-v4.1-flash-1214"
+    provider_family: "deepseek"
+    residency: "cn_compliant"
+    zero_data_retention: true
+    roles: ["coding", "bug_review", "security_review"]
+  - id: "kimi-for-coding"
+    provider_family: "kimi"
+    residency: "cn_compliant"
+    zero_data_retention: true
+    roles: ["coding", "bug_review", "security_review"]
+  # --- 境外官方合规 ZDR 模型（可选） ---
+  - id: "anthropic-claude-sonnet"
+    provider_family: "anthropic"
+    residency: "global_zdr"
+    zero_data_retention: true
+    roles: ["coding", "bug_review", "voter", "security_review"]
+  - id: "openai-gpt-5"
+    provider_family: "openai"
+    residency: "global_zdr"
+    zero_data_retention: true
+    roles: ["coding", "bug_review", "voter", "security_review"]
+  - id: "google-gemini-pro"
+    provider_family: "google"
+    residency: "global_zdr"
+    zero_data_retention: true
+    roles: ["bug_review", "voter", "security_review"]
+
+# 确定性安全扫描工具严重度到门禁级别映射
+scanner_mapping:
+  gitleaks:
+    default: "Important"
+  semgrep:
+    CRITICAL: "Important"
+    HIGH: "Important"
+    MEDIUM:
+      L0: "Nit"
+      L1: "Nit"
+      L2: "Important"
+    LOW: "Nit"
+  osv_scanner:
+    min_blocking_cvss: 7.0
+  license:
+    blocked_licenses:
+      - "GPL-2.0-only"
+      - "GPL-3.0-only"
+      - "AGPL-3.0-only"
+      - "SSPL-1.0"
+
+# GitHub 触发器鉴权白名单权限（默认收紧为 OWNER/MEMBER；个人仓小团队可通过可选 trusted_author_logins 显式授权）
+trigger_auth:
+  allowed_author_associations: ["OWNER", "MEMBER"]
+  # trusted_author_logins: []
+  max_concurrent_tasks_per_repo: 3
+  daily_budget_usd: 100.0
+
+# 分层模型准入模式：
+# - strict_id：逐模型 ID 精确匹配 allowed_models（企业内网最严基线）
+# - endpoint_and_prefix：锁定可信出口域名，允许切换命中前缀的模型并按前缀校验异构厂商家族（公有云开源推荐）
+# - loopback_only：仅放行本机回环地址，允许任意本地 Ollama/oMLX/vLLM 模型名
+model_policy:
+  mode: "strict_id"
+  allowed_endpoint_hosts:
+    - "api.openai.com"
+    - "api.anthropic.com"
+    - "api.deepseek.com"
+    - "open.bigmodel.cn"
+    - "dashscope.aliyuncs.com"
+  provider_family_prefixes:
+    openai: ["gpt-", "o1-", "o3-", "o4-"]
+    anthropic: ["claude-"]
+    deepseek: ["deepseek-"]
+    zhipu: ["glm-"]
+    qwen: ["qwen"]
+    google: ["gemini-"]
+    kimi: ["kimi-"]
+  loopback_hosts:
+    - "127.0.0.1"
+    - "localhost"
+    - "host.docker.internal"
+    - "::1"

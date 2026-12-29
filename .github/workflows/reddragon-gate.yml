@@ -25,15 +25,14 @@ jobs:
   gate:
     if: github.event_name == 'pull_request'
     permissions:
-      actions: write
+      actions: read
       checks: write
       contents: read
       pull-requests: write
-    uses: yqg-agent/reddragon/.github/workflows/reusable-gate.yml@b17a5c59c3934fe09b5c2743cf8d7ea70bc32567
+    uses: yqg-agent/reddragon/.github/workflows/reusable-gate.yml@7a81a0aee5489ad55384cf3c1abf579710ef21e1
     with:
       preset: public-cloud
-      mode: gate
-      gate_image: "ghcr.io/yqg-agent/reddragon-gate@sha256:84b4af8d1b4a2a9a25430a1ba401f2910ef376f4ce5321d29387fe1facc5fa77"
+      gate_image: "ghcr.io/yqg-agent/reddragon-gate@sha256:f5ae39f997d23b88dd8f50d81c9296cd2a8439971f28cc950ac66f385bfe8774"
     secrets:
       LLM_API_KEY: ${{ secrets.REDDRAGON_LLM_API_KEY }}
       STATE_HMAC_KEY: ${{ secrets.REDDRAGON_STATE_HMAC_KEY }}
@@ -44,12 +43,10 @@ jobs:
       actions: write
       checks: write
       contents: read
-      pull-requests: write
-    uses: yqg-agent/reddragon/.github/workflows/reusable-gate.yml@b17a5c59c3934fe09b5c2743cf8d7ea70bc32567
+      pull-requests: read
+    uses: yqg-agent/reddragon/.github/workflows/reusable-confirm-l2.yml@7a81a0aee5489ad55384cf3c1abf579710ef21e1
     with:
-      preset: public-cloud
-      mode: confirm-l2
-      gate_image: "ghcr.io/yqg-agent/reddragon-gate@sha256:84b4af8d1b4a2a9a25430a1ba401f2910ef376f4ce5321d29387fe1facc5fa77"
+      gate_image: "ghcr.io/yqg-agent/reddragon-gate@sha256:f5ae39f997d23b88dd8f50d81c9296cd2a8439971f28cc950ac66f385bfe8774"
       pr_number: ${{ inputs.pr_number }}
       head_sha: ${{ inputs.head_sha }}
       reason: ${{ inputs.reason }}

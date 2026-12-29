@@ -1,0 +1,41 @@
+name: Readonly 403 Fallback Smoke
+
+on:
+  workflow_dispatch:
+    inputs:
+      head_sha:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  checks: read
+  pull-requests: read
+
+jobs:
+  readonly-403:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 使用真实只读 GITHUB_TOKEN 验证 Check Run 403 降级至 Step Summary
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ inputs.head_sha }}
+          GATE_IMAGE: "ghcr.io/yqg-agent/reddragon-gate@sha256:84b4af8d1b4a2a9a25430a1ba401f2910ef376f4ce5321d29387fe1facc5fa77"
+        run: |
+          set -euo pipefail
+          docker run --rm --user "$(id -u):$(id -g)" --read-only --tmpfs /tmp:rw,noexec,nosuid,size=128m -e HOME=/tmp \
+            -e GH_TOKEN="$GH_TOKEN" -e REPO="$REPO" -e HEAD_SHA="$HEAD_SHA" \
+            --entrypoint node "$GATE_IMAGE" --input-type=module -e '
+              import { publishCheckRunWith403Fallback } from "/opt/reddragon/dist/hitl/github-pr-provider.js";
+              const res = await publishCheckRunWith403Fallback({
+                ctx: { repo: process.env.REPO, token: process.env.GH_TOKEN },
+                headSha: process.env.HEAD_SHA,
+                name: "reddragon/readonly-403-smoke",
+                conclusion: "success",
+                title: "[PASS] 403 fallback smoke",
+                summary: "readonly token test",
+              });
+              console.log("FALLBACK_RESULT=" + JSON.stringify(res));
+              if (!res.downgraded403) process.exit(1);
+            '

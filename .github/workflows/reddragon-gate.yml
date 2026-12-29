@@ -25,7 +25,7 @@ jobs:
   gate:
     if: github.event_name == 'pull_request'
     permissions:
-      actions: read
+      actions: write
       checks: write
       contents: read
       pull-requests: write
